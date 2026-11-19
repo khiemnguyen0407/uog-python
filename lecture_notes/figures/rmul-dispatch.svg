@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 340" width="780" height="340" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="778" height="338" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+
+  <!-- the expression -->
+  <text x="30" y="48" font-size="24" font-weight="bold" fill="#1F2937" font-family="Consolas, 'Courier New', monospace">5 * a</text>
+  <text x="130" y="48" font-size="18" fill="#6B7280" font-family="Consolas, 'Courier New', monospace">  # a is a Complex object; 5 is an int</text>
+
+  <!-- step 1: the left operand -->
+  <rect x="20" y="72" width="350" height="140" rx="12" fill="#E8F1FD" stroke="#2E6FD8" stroke-width="2.5"/>
+  <circle cx="46" cy="100" r="15" fill="#2E6FD8"/>
+  <text x="46" y="106" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">1</text>
+  <text x="72" y="106" font-size="17" font-weight="bold" fill="#123A73">Try the left operand first</text>
+  <text x="40" y="146" font-size="18" fill="#1F2937" font-family="Consolas, 'Courier New', monospace">int.__mul__(5, a)</text>
+  <rect x="38" y="164" width="162" height="30" rx="15" fill="#FDECEC" stroke="#C2410C" stroke-width="2"/>
+  <text x="119" y="185" font-size="15" font-weight="bold" fill="#9A3412" text-anchor="middle" font-family="Consolas, 'Courier New', monospace">NotImplemented</text>
+  <text x="212" y="184" font-size="13" font-style="italic" fill="#6B7280">int does not know</text>
+  <text x="212" y="200" font-size="13" font-style="italic" fill="#6B7280">the class Complex</text>
+
+  <!-- arrow between the steps -->
+  <line x1="374" y1="142" x2="406" y2="142" stroke="#374151" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <!-- step 2: the right operand -->
+  <rect x="410" y="72" width="350" height="140" rx="12" fill="#E6F6EC" stroke="#2E9E5B" stroke-width="2.5"/>
+  <circle cx="436" cy="100" r="15" fill="#2E9E5B"/>
+  <text x="436" y="106" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">2</text>
+  <text x="462" y="106" font-size="17" font-weight="bold" fill="#14532D">Then ask the right operand</text>
+  <text x="430" y="146" font-size="18" fill="#1F2937" font-family="Consolas, 'Courier New', monospace">a.__rmul__(5)</text>
+  <rect x="428" y="164" width="162" height="30" rx="15" fill="#FFFFFF" stroke="#2E9E5B" stroke-width="2"/>
+  <text x="509" y="185" font-size="15" font-weight="bold" fill="#14532D" text-anchor="middle" font-family="Consolas, 'Courier New', monospace">Complex(5, 10)</text>
+  <text x="602" y="184" font-size="13" font-style="italic" fill="#6B7280">the result of</text>
+  <text x="602" y="200" font-size="13" fill="#6B7280" font-family="Consolas, 'Courier New', monospace">5 * a</text>
+
+  <!-- what happens without __rmul__ -->
+  <rect x="20" y="234" width="740" height="86" rx="12" fill="#FFF4E0" stroke="#E8890C" stroke-width="2.5"/>
+  <text x="40" y="262" font-size="17" font-weight="bold" fill="#7A4100">No <tspan font-family="Consolas, 'Courier New', monospace">__rmul__()</tspan> defined?</text>
+  <text x="40" y="284" font-size="15" fill="#1F2937">Then step 2 fails too, and Python raises</text>
+  <text x="40" y="307" font-size="15" fill="#9A3412" font-family="Consolas, 'Courier New', monospace">TypeError: unsupported operand type(s) for *: 'int' and 'Complex'</text>
+</svg>

@@ -197,7 +197,8 @@ You only need two folders: `lecture_notes` and `slides`.
 | 2       | Control flow                   | `02_control_flows`                   |
 | 3       | Built-in data structures       | `03_builtin_data_structures`         |
 | 4       | Functions                      | `04_functions`                       |
-| 5       | Object-oriented programming    | `05_object_oriented_programming`     |
+| 5a      | Object-oriented programming    | `05a_object_oriented_programming`    |
+| 5b      | Special methods                | `05b_oop_special_methods`            |
 | 6       | Numerical computing with NumPy | `06_numpy`                           |
 | 7       | Plotting with Matplotlib       | `07_matplotlib`                      |
 

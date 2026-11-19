@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" width="780" height="470" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="778" height="468" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+
+  <!-- column headings -->
+  <text x="160" y="42" font-size="17" font-weight="bold" fill="#003865" text-anchor="middle">You write ...</text>
+  <text x="495" y="42" font-size="17" font-weight="bold" fill="#003865" text-anchor="middle">... Python calls</text>
+
+  <!-- left column: what you write -->
+  <g fill="#FFFFFF" stroke="#9CA3AF" stroke-width="2">
+    <rect x="30" y="62"  width="260" height="40" rx="10"/>
+    <rect x="30" y="110" width="260" height="40" rx="10"/>
+    <rect x="30" y="158" width="260" height="40" rx="10"/>
+    <rect x="30" y="206" width="260" height="40" rx="10"/>
+    <rect x="30" y="254" width="260" height="40" rx="10"/>
+    <rect x="30" y="302" width="260" height="40" rx="10"/>
+    <rect x="30" y="350" width="260" height="40" rx="10"/>
+    <rect x="30" y="398" width="260" height="40" rx="10"/>
+  </g>
+  <g font-size="17" fill="#1F2937" text-anchor="middle" font-family="Consolas, 'Courier New', monospace">
+    <text x="160" y="88">a + b</text>
+    <text x="160" y="136">a * 5</text>
+    <text x="160" y="184">5 * a</text>
+    <text x="160" y="232">a == b</text>
+    <text x="160" y="280">print(a)</text>
+    <text x="88" y="328">a</text>
+    <text x="160" y="376">len(a)</text>
+    <text x="160" y="424">a(2)</text>
+  </g>
+
+  <text x="112" y="327" font-size="13" font-style="italic" fill="#6B7280">(alone in a Jupyter cell)</text>
+
+  <!-- arrows -->
+  <g stroke="#374151" stroke-width="2.2" fill="none" marker-end="url(#arr)">
+    <line x1="300" y1="82"  x2="370" y2="82"/>
+    <line x1="300" y1="130" x2="370" y2="130"/>
+    <line x1="300" y1="178" x2="370" y2="178"/>
+    <line x1="300" y1="226" x2="370" y2="226"/>
+    <line x1="300" y1="274" x2="370" y2="274"/>
+    <line x1="300" y1="322" x2="370" y2="322"/>
+    <line x1="300" y1="370" x2="370" y2="370"/>
+    <line x1="300" y1="418" x2="370" y2="418"/>
+  </g>
+
+  <!-- right column: the special methods, coloured by group -->
+  <g stroke-width="2.5">
+    <rect x="380" y="62"  width="230" height="40" rx="10" fill="#E8F1FD" stroke="#2E6FD8"/>
+    <rect x="380" y="110" width="230" height="40" rx="10" fill="#E8F1FD" stroke="#2E6FD8"/>
+    <rect x="380" y="158" width="230" height="40" rx="10" fill="#FFF4E0" stroke="#E8890C"/>
+    <rect x="380" y="206" width="230" height="40" rx="10" fill="#F3E8FF" stroke="#9333EA"/>
+    <rect x="380" y="254" width="230" height="40" rx="10" fill="#E6F6EC" stroke="#2E9E5B"/>
+    <rect x="380" y="302" width="230" height="40" rx="10" fill="#E6F6EC" stroke="#2E9E5B"/>
+    <rect x="380" y="350" width="230" height="40" rx="10" fill="#F3F4F6" stroke="#6B7280"/>
+    <rect x="380" y="398" width="230" height="40" rx="10" fill="#F3F4F6" stroke="#6B7280"/>
+  </g>
+  <g font-size="17" font-weight="bold" text-anchor="middle" font-family="Consolas, 'Courier New', monospace">
+    <text x="495" y="88"  fill="#123A73">a.__add__(b)</text>
+    <text x="495" y="136" fill="#123A73">a.__mul__(5)</text>
+    <text x="495" y="184" fill="#7A4100">a.__rmul__(5)</text>
+    <text x="495" y="232" fill="#581C87">a.__eq__(b)</text>
+    <text x="495" y="280" fill="#14532D">a.__str__()</text>
+    <text x="495" y="328" fill="#14532D">a.__repr__()</text>
+    <text x="495" y="376" fill="#1F2937">a.__len__()</text>
+    <text x="495" y="424" fill="#1F2937">a.__call__(2)</text>
+  </g>
+
+  <!-- group brackets and labels -->
+  <g stroke-width="2" fill="none">
+    <path d="M622,66 h6 v82 h-6"   stroke="#2E6FD8"/>
+    <path d="M622,162 h6 v32 h-6"  stroke="#E8890C"/>
+    <path d="M622,210 h6 v32 h-6"  stroke="#9333EA"/>
+    <path d="M622,258 h6 v82 h-6"  stroke="#2E9E5B"/>
+    <path d="M622,354 h6 v82 h-6"  stroke="#6B7280"/>
+  </g>
+  <g font-size="14" font-style="italic">
+    <text x="640" y="111" fill="#123A73">arithmetic</text>
+    <text x="640" y="183" fill="#7A4100">right operand</text>
+    <text x="640" y="231" fill="#581C87">comparison</text>
+    <text x="640" y="305" fill="#14532D">string</text>
+    <text x="640" y="322" fill="#14532D">representation</text>
+    <text x="640" y="392" fill="#374151">built-in function</text>
+    <text x="640" y="409" fill="#374151">or call</text>
+  </g>
+</svg>

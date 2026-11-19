@@ -1,0 +1,619 @@
+---
+title: "Special Methods"
+subtitle: "Lecture 5b · Learning Python at the University of Glasgow"
+author:
+  - name: Khiem Nguyen
+    affiliation: University of Glasgow
+date: last-modified
+date-format: long
+description: |
+  Making your own classes work with Python's syntax: special (dunder) methods
+  for displaying objects, overloading arithmetic and comparison operators,
+  right-hand operands, and callable and sized objects.
+keywords: [Python, object-oriented programming, special methods, dunder methods, magic methods, operator overloading]
+lang: en-GB
+format:
+  html: default
+  pdf: default
+metadata-files:
+  - _format.yml
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+---
+
+::: {.callout-note title="Learning objectives"}
+By the end of this lecture, you should be able to:
+
+- explain what special (dunder) methods are and when Python calls them;
+- give your classes readable string representations with `__str__()` and `__repr__()`, and explain when each of them is used;
+- overload arithmetic operators such as `+`, `-` and `*` for your own classes;
+- explain how Python evaluates an expression such as `5 * a`, and support a number on the left with methods such as `__rmul__()`;
+- overload the comparison operators `==` and `!=`, and return `NotImplemented` when an operation is not supported;
+- make objects callable with `__call__()` and give them a length with `__len__()`.
+:::
+
+This lecture continues Lecture 5a. There, we defined our own classes and met three methods with unusual names: the constructor `__init__()`, and the methods `__str__()` and `__repr__()`, which control how an object is displayed. We now study such methods systematically. They are the key to making our own classes behave like Python's built-in types: by the end of this lecture, our objects can be printed, added, multiplied and compared with exactly the same syntax as integers and floating-point numbers.
+
+# What are special methods?
+
+A **special method** is a method whose name **starts and ends with a double underscore**, such as `__init__()`. Since "double underscore" is a mouthful, such methods are nicknamed **dunder methods**; they are also known as **magic methods**. The double underscores flag them as part of some core feature of the Python language. The official Python documentation defines them as follows:
+
+> A method that is called implicitly by Python to execute a certain operation on a type, such as addition. Such methods have names starting and ending with double underscores. ([Python glossary](https://docs.python.org/3/glossary.html#term-special-method))
+
+The key word is **implicitly**: we rarely call a special method ourselves. Instead, we write ordinary Python code — an operator such as `+`, or a built-in function such as `print()` or `len()` — and Python translates it into a call of the corresponding special method behind the scenes. You have seen this already: when you write `Car("Nissan", "Micra")`, Python calls `__init__()` for you. The following table lists some popular special methods.
+
+| Special method | Purpose                                                  |
+|----------------|----------------------------------------------------------|
+| `__init__()`   | initialises a new object (the constructor)               |
+| `__str__()`    | returns a human-readable representation of an object     |
+| `__repr__()`   | returns a developer-oriented representation of an object |
+| `__call__()`   | makes the instances of a class callable like functions   |
+| `__len__()`    | supports the built-in function `len()`                   |
+
+The figure below shows more of these "secret translations". Each expression on the left is executed as a call of the special method on the right.
+
+![Python's secret translations: we write the expression on the left, and Python executes it as a call of the special method on the right. It is all method calls!](figures/dunder-translation){fig-alt="Two columns of boxes joined by arrows. a + b becomes a.__add__(b); a * 5 becomes a.__mul__(5); 5 * a becomes a.__rmul__(5); a == b becomes a.__eq__(b); print(a) becomes a.__str__(); a alone in a Jupyter cell becomes a.__repr__(); len(a) becomes a.__len__(); a(2) becomes a.__call__(2). Brackets group the methods into arithmetic, right operand, comparison, string representation, and built-in function or call." width=90%}
+
+This is the same mechanism that we met for `self` in Lecture 5a. Just as `my_car.fill_up()` is translated into `Car.fill_up(my_car)`, the expression `a + b` is translated into `a.__add__(b)` — strictly speaking, into `type(a).__add__(a, b)`, since Python looks up special methods in the class of the object. So the left operand `a` becomes `self`, and the right operand `b` becomes the second argument of the method. If we define these methods in our own classes, our objects work with the same syntax as the built-in types. That is what the rest of this lecture is about.
+
+Note that you should not invent dunder names of your own, such as `__my_method__()`: Python reserves names of this form for its own use. Give your own methods ordinary names.
+
+# Representing objects as strings
+
+## Initialising objects with `__init__()`
+
+You have used it all along: `__init__()` works as an **initialiser** (constructor), because it gives initial values to the instance attributes of our objects. As a running example, we use a class for complex numbers $z = a + \mathrm{i}\, b$ once again. Compared with Lecture 5a, we use the more descriptive attribute names `real` and `imag`, and we give both parameters the default value `0` (Lecture 4), so that `Complex()` creates the number zero. To display a complex number, we write a method `display()`:
+
+```{python}
+class Complex:
+    """A complex number real + i*imag."""
+    def __init__(self, real=0, imag=0):
+        self.real = real
+        self.imag = imag
+
+    def display(self):
+        print(f"{self.real} + {self.imag}*i")
+
+a = Complex()
+b = Complex(1, 2)
+a.display()     # we wish we could just write print(a)
+b.display()     # we wish we could just write print(b)
+```
+
+This works, but it is clumsy: for every other kind of value, we simply write `print()`. What happens if we try this with a `Complex` object?
+
+```{python}
+print(a)
+```
+
+Python does not know how we want a `Complex` object to look, so it shows the name of the class and the address of the object in the memory of the computer. This is rarely what we want. The two special methods `__str__()` and `__repr__()` fix this.
+
+## `__str__()` and `__repr__()`
+
+Python distinguishes two string representations of an object:
+
+- `__str__()` returns a **human-readable** string, intended for the users of your program. Python calls it when we pass the object to the built-in function `str()`, to `print()` or to `format()`, or when we put the object in an f-string.
+- `__repr__()` returns a string intended for the **developer**, which should be unambiguous. Ideally, the string looks like the Python code that creates an identical object. Python calls it when we pass the object to the built-in function `repr()`, when the object is displayed as an item of a list (or another container), and when we query the object **without** `print()`, either in interactive mode or on the last line of a Jupyter cell.
+
+## A NumPy example: `str` versus `repr`
+
+The difference is easiest to see with an object from a library. We use a NumPy array here; NumPy is the subject of Lecture 6, but you need not know anything about it yet. `print()` shows the string returned by `str()`, which contains just the numbers:
+
+```{python}
+import numpy as np
+a = np.array([1, 2, 3, 4, 5])
+b = np.array([1.1, 2.1, 3.1, 4.1, 5.1])
+print(a + b)    # print() shows the string returned by str(a + b)
+```
+
+If we type `a + b` on its own, on the last line of a cell, Jupyter shows a different string, in which `array(...)` wraps the numbers:
+
+```{python}
+a + b
+```
+
+That output is exactly the string returned by `repr()`. (Jupyter shows this string in quotation marks, since the result of `repr()` is itself a string.)
+
+```{python}
+repr(a + b)
+```
+
+The `repr()` version tells the developer at a glance that the object is a NumPy array, and not a list or a string. It even looks like the code that creates the array.
+
+## User-friendly output with `__str__()`
+
+Let us revisit our class `Complex` and give it a `__str__()` method. The method returns the string that `print()` should show; to keep the output short, it leaves out the imaginary part when this is zero.
+
+```{python}
+class Complex:
+    """A complex number real + i*imag."""
+    def __init__(self, real=0, imag=0):
+        self.real = real
+        self.imag = imag
+
+    def __str__(self):
+        output = f"{self.real}"
+        if self.imag != 0:
+            output += f" + {self.imag}*i"
+        return output
+```
+
+Now we can print a `Complex` number with `print()` or put it in an f-string:
+
+```{python}
+a = Complex()
+b = Complex(1, 0)
+c = Complex(4, 2)
+print(f"a = {a}, b = {b}, c = {c}")
+```
+
+::: {.callout-warning title="`__str__()` returns a string; it does not print it"}
+A common mistake is to call `print()` inside `__str__()`. The method must **return** a string, which the caller — `print()`, `str()` or an f-string — then uses. If it returns nothing (i.e. `None`), Python stops with `TypeError: __str__ returned non-string`.
+:::
+
+**Printing a list of objects.** Our class defines `__str__()`, but not `__repr__()`. Before you run the next cell, try to predict what the two `print()` calls show.
+
+```{python}
+a, c = Complex(1, 2), Complex(4, 2)
+print(a)
+print([a, c])
+```
+
+`print(a)` uses `__str__()`, as expected. A list, however, shows each of its items with `repr()`, not with `str()`. We never defined `__repr__()`, so we get the default text for each item. There is a good reason for this rule: with `str()`, the list `["1", 1]` would be displayed as `[1, 1]`, and we could not tell the string from the number. With `repr()`, it is displayed as `['1', 1]`.
+
+## Developer-friendly output with `__repr__()`
+
+Now we give the class a `__repr__()` method, which returns a string that looks like the code that creates the object:
+
+```{python}
+class Complex:
+    """A complex number real + i*imag."""
+    def __init__(self, real=0, imag=0):
+        self.real = real
+        self.imag = imag
+
+    def __repr__(self):
+        return f"Complex({self.real}, {self.imag})"   # looks like the code
+```
+
+Now the interactive output tells us clearly that we are looking at a `Complex` object:
+
+```{python}
+a = Complex(1, 2)
+a
+```
+
+We can also call `repr()` directly, and lists are now displayed nicely too:
+
+```{python}
+print(repr(a), [a, Complex(4, 2)])
+```
+
+The string `Complex(1, 2)` is valid Python code: if you copy it into a cell and run it, you get an identical object. This is exactly what a good `__repr__()` should do. (For attributes that are strings, use `!r` in the f-string, as in Lecture 5a, so that the quotation marks are included.) Since this version of the class has no `__str__()` method, `print(a)` would also fall back on `__repr__()`.
+
+::: {.callout-important title="Rule of thumb"}
+Always define `__repr__()`: it is used for the items of lists, in interactive mode, and by `print()` whenever there is no `__str__()`, and it makes debugging much easier. Define `__str__()` as well if you want a friendlier version for the users of your program.
+:::
+
+# Overloading arithmetic operators
+
+## Why `a + b` fails
+
+We want to compute with complex numbers. For example, for $a = 1 + 2\mathrm{i}$ and $b = 2 + \mathrm{i}$, we expect $a + b = 3 + 3\mathrm{i}$. If we simply write `a + b`, however, Python stops with an error:
+
+```{python}
+#| error: true
+a = Complex(1, 2)
+b = Complex(2, 1)
+print(a + b)
+```
+
+The error message says that the operator `+` is not supported for two `Complex` objects. This is perfectly reasonable: so far, we have only told Python how to *create* and how to *display* a `Complex` object, not how to add two of them. The computer does not know how to do this, so we must teach it. Giving an operator a meaning for our own class is called **operator overloading**.
+
+## Arithmetic operators and their special methods
+
+Arithmetic operators perform *arithmetic operations* on numeric values. Each of them is supported by a special method:
+
+| Operator | Supporting method           | Operation           |
+|----------|-----------------------------|---------------------|
+| `+`      | `__add__(self, other)`      | addition            |
+| `-`      | `__sub__(self, other)`      | subtraction         |
+| `*`      | `__mul__(self, other)`      | multiplication      |
+| `/`      | `__truediv__(self, other)`  | division            |
+| `//`     | `__floordiv__(self, other)` | floor division      |
+| `%`      | `__mod__(self, other)`      | modulus (remainder) |
+| `**`     | `__pow__(self, other)`      | exponentiation      |
+
+All these methods take a second argument, conventionally called `other`. In `a + b`, `self` is `a`, the **left** operand, and `other` is `b`, the **right** operand. The method returns the result of the operation, which is usually a new object; it should not change `self` or `other`.
+
+## Operators are just functions
+
+Why does this work? At heart, an operator is just a function with a special syntax: an operator acting on two inputs returns a value, and so does a function.
+
+```{python}
+def add(a, b):
+    return a + b
+
+print(1 + 2)        # an operator acting on two inputs returns a value
+print(add(1, 2))    # a function acting on two inputs returns a value
+```
+
+In Python, even integers are objects (Lecture 5a), and the function behind `+` is the method `__add__()` of the class `int`. In the language of OOP, we can call it directly:
+
+```{python}
+print((1).__add__(2))   # note the parentheses: we cannot write 1.__add__(2)
+x = 1
+print(x.__add__(2))     # this is also fine
+```
+
+The parentheses around `1` are necessary because Python would otherwise read `1.` as the beginning of a floating-point number, and `1.__add__(2)` is then a syntax error. With a variable, as in `x.__add__(2)`, there is no such problem. Of course, you should always write `1 + 2` in practice. The point is that `1 + 2` *is* `(1).__add__(2)`, and that we can therefore define `+` for our own classes simply by writing a method called `__add__()`.
+
+## Addition and subtraction
+
+Two complex numbers are added and subtracted part by part: $(a_r + \mathrm{i}\, a_i) \pm (b_r + \mathrm{i}\, b_i) = (a_r \pm b_r) + \mathrm{i}\,(a_i \pm b_i)$. In the class below, `__add__()` and `__sub__()` first check that `other` is also a `Complex` object, and then return a **new** `Complex` object with the result:
+
+```{python}
+class Complex:
+    """A complex number real + i*imag that supports + and -."""
+    def __init__(self, real=0, imag=0):
+        self.real = real
+        self.imag = imag
+
+    def __add__(self, other):
+        if not isinstance(other, type(self)):
+            raise TypeError("unsupported operand for +: "
+                            + f"{type(self).__name__} and {type(other).__name__}")
+        return Complex(self.real + other.real, self.imag + other.imag)
+
+    def __sub__(self, other):
+        if not isinstance(other, type(self)):
+            raise TypeError("unsupported operand for -: "
+                            + f"{type(self).__name__} and {type(other).__name__}")
+        return Complex(self.real - other.real, self.imag - other.imag)
+
+    def __str__(self):              # kept short on purpose
+        return f"{self.real} + {self.imag}*i"
+```
+
+This code uses three tools that we have not needed before:
+
+- `type(self)` is the class of `self`, here `Complex`, and `isinstance(other, type(self))` is `True` if `other` is an instance of that class. So the `if` statement asks: "is `other` *not* a complex number?"
+- `type(other).__name__` is the name of the class of `other` as a string, for example `'int'` or `'str'`, which makes the error message informative.
+- The statement `raise TypeError(...)` stops the program with an error of type `TypeError` and the given message — exactly like the errors that Python itself produces when an operation is not possible.
+
+Now we can add and subtract:
+
+```{python}
+a = Complex(1, 2)
+b = Complex(2, 1)
+print(f"a + b = {a + b}")
+print(f"a - b = {a - b}")
+```
+
+We did not define `__repr__()` in this class, however, so interactive mode still shows the default representation:
+
+```{python}
+a + b    # in interactive mode, __repr__() is called
+```
+
+Adding a `__repr__()` method to this class is part of Exercise 1.
+
+## Multiplication
+
+Of course, we want multiplication as well:
+
+```{python}
+#| error: true
+a, b = Complex(1, 2), Complex(2, 3)
+print(a * b)
+```
+
+For complex numbers, we need two kinds of multiplication. The product of two complex numbers follows from multiplying out the brackets and using $\mathrm{i}^2 = -1$:
+$$
+(a_r + \mathrm{i}\, a_i)(b_r + \mathrm{i}\, b_i) = (a_r b_r - a_i b_i) + \mathrm{i}\,(a_r b_i + a_i b_r).
+$$
+A complex number can also be multiplied by a real number $s$, which simply scales both parts: $(a_r + \mathrm{i}\, a_i)\, s = a_r s + \mathrm{i}\, a_i s$. Our method `__mul__()` must therefore distinguish between the two cases:
+
+```{python}
+from numbers import Real            # Real covers int, float, ...
+
+class Complex:
+    """A complex number real + i*imag that supports multiplication."""
+    def __init__(self, real=0, imag=0):
+        self.real = real
+        self.imag = imag
+
+    def __mul__(self, other):
+        if isinstance(other, type(self)):           # Complex * Complex
+            return Complex(self.real * other.real - self.imag * other.imag,
+                           self.real * other.imag + self.imag * other.real)
+        if isinstance(other, Real):                 # Complex * number
+            return Complex(other * self.real, other * self.imag)
+        raise TypeError("unsupported operand for *: "
+                        + f"{type(self).__name__} and {type(other).__name__}")
+
+    def __str__(self):
+        return f"{self.real} + {self.imag}*i"
+```
+
+The module `numbers` of the standard library defines the class `Real`, and `isinstance(other, Real)` is `True` for every kind of real number — `int`, `float`, and also the number types of NumPy — but `False` for a string or a complex number. Now we can multiply:
+
+```{python}
+a, b = Complex(1, 2), Complex(2, 1)
+print(f"a * b = {a * b}")
+print(f"a * 5 = {a * 5}")         # note: a is on the left of 5
+print(f"a * 5.0 = {a * 5.0}")     # note: a is on the left of 5.0
+```
+
+But a number **times** a `Complex` object is still undefined. In the next cell, `a` is on the **right** of `5.0`:
+
+```{python}
+#| error: true
+print(5.0 * a)
+```
+
+## How Python evaluates `5 * a`
+
+Why does `a * 5` work, but `5 * a` does not? Python always asks the **left** operand first, so `5 * a` is translated into `int.__mul__(5, a)`. The class `int` was written long before our class `Complex` and knows nothing about it. Its method `__mul__()` does not raise an error, however; instead, it returns the special value `NotImplemented`, which means "I do not know how to do this":
+
+```{python}
+print((5).__mul__(a))    # int does not know how to multiply by a Complex
+```
+
+Python then gives the **right** operand a chance: it calls the **reflected** method `a.__rmul__(5)`, whose name has an extra `r`, for *right*. Only if this method does not exist, or if it also returns `NotImplemented`, does Python give up and raise a `TypeError`. Our class has no `__rmul__()` yet, which is why `5.0 * a` failed.
+
+![How Python evaluates `5 * a`, where `a` is a `Complex` object. The left operand is asked first; if it returns `NotImplemented`, Python calls the reflected method `__rmul__()` of the right operand.](figures/rmul-dispatch){fig-alt="Flow diagram for the expression 5 * a. Step 1, try the left operand first: int.__mul__(5, a) returns NotImplemented, because int does not know the class Complex. An arrow leads to step 2, ask the right operand: a.__rmul__(5) returns Complex(5, 10). A box below says that if no __rmul__ is defined, step 2 fails too, and Python raises TypeError: unsupported operand type(s) for *: 'int' and 'Complex'." width=90%}
+
+## Right multiplication with `__rmul__()`
+
+To support a number on the left, we add the method `__rmul__()`. Inside it, `self` is still our `Complex` object — now the right operand — and `other` is the operand on the left:
+
+```{python}
+from numbers import Real
+
+class Complex:
+    """A complex number that supports multiplication from both sides."""
+    def __init__(self, real=0, imag=0):
+        self.real = real
+        self.imag = imag
+
+    def __mul__(self, other):                       # self * other
+        if isinstance(other, type(self)):
+            return Complex(self.real * other.real - self.imag * other.imag,
+                           self.real * other.imag + self.imag * other.real)
+        if isinstance(other, Real):
+            return Complex(other * self.real, other * self.imag)
+        raise TypeError("unsupported operand for *: "
+                        + f"{type(self).__name__} and {type(other).__name__}")
+
+    def __rmul__(self, other):                      # other * self
+        if not isinstance(other, Real):
+            raise TypeError("unsupported operand for *: "
+                            + f"{type(other).__name__} and {type(self).__name__}")
+        return Complex(other * self.real, other * self.imag)
+
+    def __str__(self):
+        return f"{self.real} + {self.imag}*i"
+```
+
+Now we can multiply a `Complex` object by a number written in front of it:
+
+```{python}
+a = Complex(1, 2)
+print(5 * a)
+print(5.5 * a)
+```
+
+Every arithmetic method has a reflected version: `__radd__()`, `__rsub__()`, `__rmul__()`, `__rtruediv__()`, and so on. For example, **right addition** `5 + a` is implemented by `__radd__(self, other)`. Multiplication and addition are commutative, so their reflected methods compute the same result as the normal ones. Be careful with subtraction and division, however: `5 - a` calls `a.__rsub__(5)`, which must compute `other - self`, not `self - other`.
+
+# Comparison operators
+
+## Comparison operators and their special methods
+
+The comparison operators, too, are supported by special methods:
+
+| Operator | Supporting method     | Meaning                  |
+|----------|-----------------------|--------------------------|
+| `<`      | `__lt__(self, other)` | less than                |
+| `<=`     | `__le__(self, other)` | less than or equal to    |
+| `==`     | `__eq__(self, other)` | equal to                 |
+| `!=`     | `__ne__(self, other)` | not equal to             |
+| `>=`     | `__ge__(self, other)` | greater than or equal to |
+| `>`      | `__gt__(self, other)` | greater than             |
+
+What happens if a class does not define them? Let us compare two `Complex` objects with the same value, using the latest version of our class:
+
+```{python}
+a = Complex(1, 2)
+c = Complex(1, 2)
+print(a == c)     # two different objects with the same value
+print(a == a)     # the same object
+```
+
+Without `__eq__()`, the operator `==` behaves like `is` (Lecture 1): it only checks whether both names refer to the *same object*. `a` and `c` are two different objects, so `a == c` is `False`, although they represent the same number. This is clearly not what we want.
+
+Which comparisons make sense for complex numbers? Complex numbers have no natural order: we cannot say whether $1 + 2\mathrm{i} > 0.5 + 1.5\mathrm{i}$. (Python's built-in complex type refuses such comparisons with a `TypeError`.) We can, however, say that $1 + 2\mathrm{i} = 1 + 2\mathrm{i}$: two complex numbers are equal if their real parts are equal and their imaginary parts are equal. So, for `Complex` objects, we define only "equal to" with `__eq__(self, other)` and "not equal to" with `__ne__(self, other)`.
+
+## Example: equality of complex numbers
+
+To keep the example short, the class below contains only the methods that we need here; in practice, you would add `__eq__()` and `__ne__()` to the class of the previous section.
+
+```{python}
+class Complex:
+    """A complex number real + i*imag that supports == and !=."""
+    def __init__(self, real=0, imag=0):
+        self.real = real
+        self.imag = imag
+
+    def __eq__(self, other):
+        if not isinstance(other, type(self)):
+            return NotImplemented       # let Python handle other types
+        return self.real == other.real and self.imag == other.imag
+
+    def __ne__(self, other):            # optional: Python derives != from __eq__
+        if not isinstance(other, type(self)):
+            return NotImplemented
+        return self.real != other.real or self.imag != other.imag
+
+    def __str__(self):
+        return f"{self.real} + {self.imag}*i"
+```
+
+```{python}
+a, b, c = Complex(1, 2), Complex(2, 1), Complex(1, 2)
+print(f"a == b: {a == b}    a != b: {a != b}")
+print(f"a == c: {a == c}     a != c: {a != c}")
+print(f"a == 3: {a == 3}")     # NotImplemented -> Python falls back to False
+```
+
+Unlike our arithmetic methods, `__eq__()` does not raise an error when `other` has a different type. Instead, it **returns `NotImplemented`**, just like `int.__mul__()` in the previous section. Python then asks the other operand, i.e. it tries `(3).__eq__(a)`, which returns `NotImplemented` too. When both sides give up, Python falls back to comparing identities for `==` and `!=`, so `a == 3` is `False` — a sensible answer, since a `Complex` object is not the integer `3`. For the other comparison operators, such as `<`, and for arithmetic operators, Python raises a `TypeError` instead.
+
+The method `__ne__()` is optional: if a class defines only `__eq__()`, Python computes `a != b` as `not (a == b)` automatically. We have defined it here only to show what it looks like.
+
+::: {.callout-warning title="`NotImplemented` is not `NotImplementedError`"}
+`NotImplemented` is a special value, which a method **returns** to tell Python that it cannot handle the other operand. `NotImplementedError` is an *exception*, which is **raised**, for example in a method that a subclass is meant to override. Do not confuse the two.
+:::
+
+::: {.callout-note title="Raising an error or returning `NotImplemented`?"}
+In our arithmetic methods, we raised a `TypeError` ourselves, to keep the logic easy to follow. Professional code usually returns `NotImplemented` in arithmetic methods as well. Python then gives the other operand a chance, through its reflected method, and raises a `TypeError` with a standard message only if both operands fail. Our version works well as long as only our own class and the built-in numbers are involved.
+:::
+
+Finally, if you define `__lt__()` (less than) for a class, you can sort a list of its objects with `sorted()`, which compares the objects with `<`. Exercise 4 makes use of this.
+
+# Callable and sized objects
+
+Special methods are not limited to operators. Two further examples are:
+
+- `__call__()` lets an object be **called like a function**: for an object `p`, the expression `p(x)` is translated into `p.__call__(x)`;
+- `__len__()` supports the built-in function `len()`: `len(p)` is translated into `p.__len__()`, which must return a non-negative integer.
+
+**Example: polynomials.** A polynomial $p(x) = c_0 + c_1 x + c_2 x^2 + \dots + c_n x^n$ is completely described by its coefficients $c_0, c_1, \dots, c_n$. The class below stores them, evaluates the polynomial when the object is called, and reports the number of coefficients as its length:
+
+```{python}
+class Polynomial:
+    """p(x) = c0 + c1 x + c2 x^2 + ..."""
+    def __init__(self, *coeffs):
+        self.coeffs = coeffs
+
+    def __call__(self, x):                  # p(x)
+        return sum(c * x**k for k, c in enumerate(self.coeffs))
+
+    def __len__(self):                      # len(p)
+        return len(self.coeffs)
+
+    def __repr__(self):
+        return f"Polynomial{self.coeffs}"
+
+p = Polynomial(1, 0, 2)                     # p(x) = 1 + 2 x^2
+```
+
+A few details deserve a closer look:
+
+- `*coeffs` collects any number of positional arguments into a tuple (Lecture 4), so `Polynomial(1, 0, 2)` stores the tuple `(1, 0, 2)`.
+- `enumerate(self.coeffs)` produces the pairs `(k, c)` of index and coefficient (Lecture 3), and `sum(...)` adds up all the terms $c_k x^k$. The expression inside `sum()` is a compact form of a loop, closely related to the list comprehensions of Lecture 6; it reads almost like the mathematical formula. Written as an ordinary loop, the method would look like this:
+
+  ```python
+  def __call__(self, x):
+      total = 0
+      for k, c in enumerate(self.coeffs):
+          total += c * x**k
+      return total
+  ```
+
+- In `__repr__()`, the tuple `self.coeffs` is inserted directly after the word `Polynomial`. Since a tuple is displayed with round brackets, the result looks exactly like the code that creates the object.
+
+**Test yourself.** Before you run the next cell, predict the values of `p(2)` and `len(p)`, and what Jupyter would show if you typed `p` on its own.
+
+```{python}
+print(p(2), len(p), repr(p))
+```
+
+Indeed, $p(2) = 1 + 0 \cdot 2 + 2 \cdot 2^2 = 9$; the polynomial has three coefficients; and `repr(p)` is the code that creates `p`.
+
+Since `p` behaves like a function, we can use it wherever a function is expected — for example, to evaluate the polynomial at several points:
+
+```{python}
+values = []
+for x in range(5):
+    values.append(p(x))
+print(values)
+```
+
+# Many more special methods
+
+There are many more special methods than we can study in this course. For example, `__getitem__()` supports indexing, `obj[i]`; `__iter__()` supports `for` loops over an object; `__contains__()` supports the operator `in`; `__abs__()` supports the built-in function `abs()`; and `__neg__()` supports the minus sign in `-obj`. The complete reference is the section [Special method names](https://docs.python.org/3/reference/datamodel.html#special-method-names) of the official Python documentation.
+
+You will meet this machinery again in Lecture 6. NumPy arrays support `+`, `*`, `==` and indexing precisely because the class `ndarray` defines the corresponding special methods.
+
+# Summary {.unnumbered}
+
+- **Special (dunder) methods** have names that start and end with a double underscore. Python calls them **implicitly**: `a + b` really means `a.__add__(b)`, and `len(a)` really means `a.__len__()`.
+- `__str__()` returns the friendly text used by `print()`, `str()` and f-strings; `__repr__()` returns the developer view, used in interactive mode, by `repr()` and for the items of lists. Always define `__repr__()`.
+- Each arithmetic and comparison operator maps to a special method, such as `__add__()`, `__mul__()` or `__eq__()`; defining these methods is called **operator overloading**. Python asks the left operand first; the reflected methods `__rmul__()`, `__radd__()`, ... handle our object as the operand on the **right**.
+- Return `NotImplemented` when your method cannot handle the other operand; Python then tries the other operand before it gives up.
+- Without `__eq__()`, `==` compares identities, like `is`.
+- `__call__()` and `__len__()` make your objects behave like functions and containers.
+
+# Exercises {.unnumbered}
+
+## Exercise 1: A complete `Complex` class {.unnumbered}
+
+Collect all the methods of this lecture into a single class `Complex`: `__init__()`, `__str__()`, `__repr__()`, `__add__()`, `__sub__()`, `__mul__()`, `__rmul__()` and `__eq__()`. Then extend the class as follows:
+
+1. Allow a real number on either side of `+` and `-`, so that `a + 5`, `5 + a`, `a - 5` and `5 - a` all work. You need to extend `__add__()` and `__sub__()`, and to add `__radd__()` and `__rsub__()`.
+2. Add `__truediv__()` for the division of two complex numbers, using
+   $$
+   \frac{a_r + \mathrm{i}\, a_i}{b_r + \mathrm{i}\, b_i} = \frac{(a_r b_r + a_i b_i) + \mathrm{i}\,(a_i b_r - a_r b_i)}{b_r^2 + b_i^2}.
+   $$
+   What should happen if the divisor is zero?
+3. Add `__abs__()`, which returns the modulus $|a| = \sqrt{a_r^2 + a_i^2}$, so that `abs(a)` works.
+
+Check your results against Python's built-in complex type, e.g. `(1 + 2j) / (2 + 1j)` and `abs(3 + 4j)`.
+
+::: {.callout-tip title="Hint" collapse="true"}
+In `__rsub__(self, other)`, `other` is the number on the *left*, so the method must compute `other - self`, i.e. `Complex(other - self.real, -self.imag)`. For `__radd__()`, the order does not matter, so it can simply `return self + other`.
+:::
+
+## Exercise 2: Adding forces {.unnumbered}
+
+Write a class `Vector2D` for a two-dimensional vector with the components `x` and `y`, such as a force in newtons. Give it the methods `__repr__()`, `__add__()`, `__sub__()`, `__mul__()` and `__rmul__()` (for the multiplication of a vector by a number), `__eq__()`, and `__abs__()`, which returns the magnitude $\sqrt{x^2 + y^2}$.
+
+1. Three forces act on a point: $\mathbf{F}_1 = (10, 0)$ N, $\mathbf{F}_2 = (0, 5)$ N and $\mathbf{F}_3 = (-3, -4)$ N. Compute the resultant force with `F1 + F2 + F3`, and print it together with its magnitude.
+2. Double all the forces with `2 * F` and compute the resultant again.
+3. Now put the forces in a list and try `sum(forces)`. Why does it fail? Make it work.
+
+::: {.callout-tip title="Hint" collapse="true"}
+`sum()` starts from the integer `0`, so the first thing it computes is `0 + forces[0]`. Python asks the integer first, which returns `NotImplemented`, and then calls `forces[0].__radd__(0)`. Either define `__radd__()` so that it treats `0` as the zero vector, or give `sum()` a vector to start from: `sum(forces, Vector2D(0, 0))`.
+:::
+
+## Exercise 3: More about polynomials {.unnumbered}
+
+Extend the class `Polynomial` with
+
+- a method `__str__()` that returns, for example, `"1 + 2 x^2"` for `Polynomial(1, 0, 2)`, leaving out the terms whose coefficient is zero;
+- a method `__add__()` that adds two polynomials coefficient by coefficient (pad the shorter list of coefficients with zeros);
+- a method `__eq__()`. Should `Polynomial(1, 2)` and `Polynomial(1, 2, 0)` be equal? Decide, and implement your decision;
+- a method `derivative()` that returns a new `Polynomial`, using $\frac{\mathrm{d}}{\mathrm{d}x} \sum_k c_k x^k = \sum_{k \ge 1} k\, c_k\, x^{k-1}$.
+
+Test your class with `p = Polynomial(1, 0, 2)` and `q = Polynomial(0, 3)`: print `p + q`, `p.derivative()` and `(p + q)(2)`.
+
+## Exercise 4: Sorting materials {.unnumbered}
+
+Recall the class `Material` from Exercise 4 of Lecture 5a, with the attributes `name`, `youngs_modulus` $E$ (in Pa) and `density` $\rho$ (in kg/m³). The **specific stiffness** $E/\rho$ measures how stiff a material is for its weight, which matters wherever weight is critical, for example in aircraft.
+
+1. Give `Material` a `__repr__()` method and a `__lt__()` method that compares the specific stiffness of two materials.
+2. Create a list with steel ($E = 200$ GPa, $\rho = 7850$ kg/m³), aluminium ($E = 69$ GPa, $\rho = 2700$ kg/m³), titanium ($E = 116$ GPa, $\rho = 4510$ kg/m³) and copper ($E = 117$ GPa, $\rho = 8960$ kg/m³), and sort it with `sorted()`. Print the specific stiffness of each material in MJ/kg. What do you notice about steel, aluminium and titanium?
+3. Does `max(materials)` work as well, although you have not defined `__gt__()`? Why?
+
+::: {.callout-tip title="Hint" collapse="true"}
+`sorted()` only ever compares two objects with `<`. `max()` uses `>`; since `x > y` is the same as `y < x`, Python tries the reflected method `y.__lt__(x)` when `x.__gt__(y)` is not available.
+:::
+
+# Further reading {.unnumbered}
+
+- The Python glossary: [special method](https://docs.python.org/3/glossary.html#term-special-method).
+- The Python Language Reference: [Special method names](https://docs.python.org/3/reference/datamodel.html#special-method-names).
+- The Python Standard Library: the constant [`NotImplemented`](https://docs.python.org/3/library/constants.html#NotImplemented) and the module [`numbers`](https://docs.python.org/3/library/numbers.html).
+- Real Python, [Operator and Function Overloading in Custom Python Classes](https://realpython.com/operator-function-overloading/).
