@@ -11,10 +11,21 @@ slides/*.md
 slides/figure_sources/
 # slides/figure_sources/*.py
 # slides/figure_sources/__pycache__/
+assignment-01/
+assignment-02/
+
+
 
 projects/**/fonts/
 
+## FILES
+run_live_lecture.ipynb
+assignment1_grade_distribution.png
+assignment2_grade_distribution.png
+demonstration.ipynb
 # *.pdf
+
+
 *.docx
 *.tex
 .ipynb_checkpoints
@@ -24,3 +35,4 @@ README.html
 
 /.quarto/
 **/*.quarto_ipynb
+lab-grades-2026-2027/

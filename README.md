@@ -160,6 +160,6 @@ For the course and examination, focus on:
 4. Functions
 5. Object-oriented programming
 6. NumPy
-7. Simple plotting with Matplotlib
+7. Simple plotting with Matplotlib (You only need this for coursework assignment, not written exam)
 
 **Errors and exceptions, Pandas, projects, and advanced-learning materials are optional.**
